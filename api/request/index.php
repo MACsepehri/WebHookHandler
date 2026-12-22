@@ -17,12 +17,33 @@ if (!$token[0] && !$token[1]) {
 
 require_once __DIR__ . '/../db/index.php';
 
-$db = getByHash($token[0] ?? $token[1]);
+$resolvedToken = $token[0] ?? $token[1];
+$db = getByHash($resolvedToken);
 
 if (!$db || $db['method'] !== $_SERVER['REQUEST_METHOD']) {
     echo json_encode([
         'success' => false,
         'message' => 'Invalid request method'
+    ]);
+    exit;
+}
+
+$rawBody = file_get_contents('php://input');
+$decodedBody = json_decode($rawBody, true);
+$body = (json_last_error() === JSON_ERROR_NONE) ? $decodedBody : $rawBody;
+
+$saved = appendCacheByToken($resolvedToken, [
+    'method' => $_SERVER['REQUEST_METHOD'],
+    'received_at' => date('c'),
+    'headers' => function_exists('getallheaders') ? getallheaders() : [],
+    'query' => $_GET,
+    'body' => $body,
+]);
+
+if (!$saved) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Failed to save request body'
     ]);
     exit;
 }
