@@ -4,8 +4,8 @@
 # GUIDE
 <p>Let's see the api routes :</p>
 <ul>
-    <li>/api/create_new  ->  create a new webhook url</li>
-    <li>/api/request?token=your_webhook_token&....  ->  sends a request to your webhook (you must put your token) and save it in database</li>
+    <li><code>/api/create_new</code>  ->  create a new webhook url</li>
+    <li><code>/api/request?token=your_webhook_token&....</code>  ->  sends a request to your webhook (you must put your token) and save it in database</li>
 </ul
 
 # CREDIT & LANGUAGES
