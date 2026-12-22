@@ -2,12 +2,17 @@
 
 header('Content-Type: application/json');
 
+$rawBody = file_get_contents('php://input');
+$decodedBody = json_decode($rawBody, true);
+$body = (is_array($decodedBody)) ? $decodedBody : $rawBody;
+
 $token = [
     $_POST['token'] ?? null,
-    $_GET['token'] ?? null
+    $_GET['token'] ?? null,
+    is_array($body) ? ($body['token'] ?? null) : null
 ];
 
-if (!$token[0] && !$token[1]) {
+if (!$token[0] && !$token[1] && !$token[2]) {
     echo json_encode([
         'success' => false,
         'message' => 'Please enter your token'
@@ -17,7 +22,12 @@ if (!$token[0] && !$token[1]) {
 
 require_once __DIR__ . '/../db/index.php';
 
-$resolvedToken = $token[0] ?? $token[1];
+$resolvedToken = $token[0] ?? $token[1] ?? $token[2];
+
+// remove the token from the payload so it is not saved as part of the body
+if (is_array($body)) {
+    unset($body['token']);
+}
 $db = getByHash($resolvedToken);
 
 if (!$db || $db['method'] !== $_SERVER['REQUEST_METHOD']) {
@@ -27,10 +37,6 @@ if (!$db || $db['method'] !== $_SERVER['REQUEST_METHOD']) {
     ]);
     exit;
 }
-
-$rawBody = file_get_contents('php://input');
-$decodedBody = json_decode($rawBody, true);
-$body = (json_last_error() === JSON_ERROR_NONE) ? $decodedBody : $rawBody;
 
 $saved = appendCacheByToken($resolvedToken, [
     'method' => $_SERVER['REQUEST_METHOD'],
